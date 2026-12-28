@@ -35,6 +35,21 @@ jobs:
           unzip -q project.zip -d phase-project
           test -f phase-project/p714/project/package.json
 
+          
+      - name: Inspect app for responsive audit
+        working-directory: phase-project/p714/project
+        run: |
+          echo "=== PACKAGE SCRIPTS ==="
+          node -p "JSON.stringify(require('./package.json').scripts, null, 2)"
+          echo "=== SOURCE FILES ==="
+          find src -maxdepth 4 -type f | sort
+          echo "=== CSS FILES ==="
+          find . -path './node_modules' -prune -o -type f \( -name '*.css' -o -name '*.scss' \) -print
+          echo "=== RESPONSIVE RULES ==="
+          grep -RInE '@media|@container|100vw|overflow-x|position: fixed|width: [0-9]+px|min-width:' src --include='*.css' || true
+          echo "=== HTML VIEWPORT ==="
+          grep -RIn 'viewport' index.html public --include='*.html' 2>/dev/null || true
+
       - name: Install dependencies
         working-directory: phase-project/p714/project
         run: npm install --no-audit --no-fund
