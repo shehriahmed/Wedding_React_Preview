@@ -1,0 +1,68 @@
+
+name: React Preview Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: preview-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout preview repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Download tested React project
+        run: |
+          curl -fL "https://raw.githubusercontent.com/shehriahmed/Wedding_React_App/phase-7-15-7-16-test/wedding-invitation-studio-premium-experience-2-phase7-16-couple2-react-name-inputs.zip" -o project.zip
+          unzip -q project.zip -d phase-project
+          test -f phase-project/p714/project/package.json
+
+      - name: Install dependencies
+        working-directory: phase-project/p714/project
+        run: npm install --no-audit --no-fund
+
+      - name: Run tests
+        working-directory: phase-project/p714/project
+        run: npm test
+
+      - name: Build preview
+        working-directory: phase-project/p714/project
+        run: npm run build -- --base=/Wedding_React_Preview/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: phase-project/p714/project/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy preview
+        id: deployment
+        uses: actions/deploy-pages@v4
